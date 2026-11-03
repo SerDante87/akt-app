@@ -2,10 +2,27 @@
 const $ = (id) => document.getElementById(id);
 const KEY = { staff: "akt.staff", hist: "akt.hist", set: "akt.set", draft: "akt.draft", expDraft: "akt.expDraft", hozDraft: "akt.hozDraft" };
 const load = (k, def) => { try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch { return def; } };
+// версия схемы черновика: старые записи поднимает migrateDraft(), чтобы обновление не съело начатый акт
+const DRAFT_V = 1;
+function migrateDraft(d) {
+  if (!d || typeof d !== "object" || Array.isArray(d)) return null;
+  d._v = DRAFT_V;
+  // до этой версии галочка «Запчасти» не сохранялась: восстанавливаем её по наличию строк
+  if (d._partsOn == null) d._partsOn = Array.isArray(d._parts) && d._parts.length > 0;
+  return d;
+}
 // false — запись не прошла (память заполнена или запрещена): данные живут только до закрытия приложения
-const save = (k, v) => {
+let lastSaveFail = 0;
+const save = (k, v, failMsg) => {
   try { localStorage.setItem(k, JSON.stringify(v)); return true; }
-  catch { toast("Не сохранилось на устройстве: после закрытия приложения изменения пропадут. Сделайте Архив → Экспорт.", 8000); return false; }
+  catch {
+    // на каждый ввод не ругаемся: одно сообщение в 8 секунд, постоянный статус живёт в шапке
+    if (Date.now() - lastSaveFail > 8000) {
+      lastSaveFail = Date.now();
+      toast(failMsg || "Не сохранилось на устройстве: после закрытия приложения изменения пропадут. Сделайте Архив → Экспорт.", 8000);
+    }
+    return false;
+  }
 };
 const MONTHS = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
 const todayISO = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
@@ -35,6 +52,40 @@ function toast(t, ms = 3000) {
   clearTimeout(toast.t); toast.t = setTimeout(() => (e.style.display = "none"), ms);
 }
 
+// ---------- честный статус сохранения ----------
+// Автосохранение идёт на каждый ввод, но результата пользователь не видел. Теперь он всегда в шапке:
+// «Автосохранение» до первой записи, «Сохранено 14:32» после неё и «Не сохранено», если запись не прошла
+// (память кончилась или браузер запретил хранилище) — тогда закрывать приложение нельзя.
+// хранилище может быть запрещено с самого начала: проверяем один раз, чтобы шапка не начинала с зелёной точки
+let storageOk = true;
+try { localStorage.setItem("akt.probe", "1"); localStorage.removeItem("akt.probe"); } catch { storageOk = false; }
+const savedState = { act: { ok: storageOk, at: 0 }, exp: { ok: storageOk, at: 0 }, hoz: { ok: storageOk, at: 0 } };
+function markState(kind, ok) {
+  const s = savedState[kind]; if (!s) return;
+  s.ok = ok; if (ok) s.at = Date.now();
+  paintState();
+}
+function paintState() {
+  const el = $("saveState"); if (!el) return;
+  const tab = document.querySelector(".tab.on")?.id;
+  const kind = tab === "act" || tab === "exp" || tab === "hoz" ? tab : null;
+  el.classList.toggle("hide", !kind);
+  if (!kind) return;
+  const s = savedState[kind], at = s.at ? new Date(s.at) : null;
+  const hhmm = at ? String(at.getHours()).padStart(2, "0") + ":" + String(at.getMinutes()).padStart(2, "0") : "";
+  // до первой записи статус описывает режим, а не событие; на телефоне слово «Сохранено» скрыто (dot + время),
+  // поэтому «Автосохранение» живёт во второй строке и остаётся видимым на любой ширине
+  const label = s.ok ? (hhmm ? "Сохранено" : "") : "Не сохранено";
+  const time = s.ok ? (hhmm ? " " + hhmm : "Автосохранение") : "";
+  el.dataset.ok = s.ok ? "1" : "0";
+  const l = el.querySelector(".sv-l"), t = el.querySelector(".sv-t");
+  if (l.textContent !== label) l.textContent = label;
+  if (t.textContent !== time) t.textContent = time;
+  el.title = s.ok
+    ? "Черновик хранится в памяти этого устройства и переживёт закрытие приложения"
+    : "Запись не прошла: после закрытия приложения изменения пропадут. Сделайте Архив → Экспорт.";
+}
+
 // ---------- вкладки ----------
 // экраны: home — выбор документа, act / exp / hoz — документы, staff, arch. Вторая кнопка меню ведёт в открытый документ
 const DOCS = { act: { tab: "Акт", title: "Акт о проведении сервисных работ" }, exp: { tab: "Материалы", title: "Отчёт о покупке материалов" },
@@ -59,6 +110,7 @@ function go(t) {
   $("hozbar").classList.toggle("hide", t !== "hoz");
   document.body.classList.toggle("home", t === "home");
   $("ttl").textContent = TITLES[t];
+  paintState();
   window.scrollTo(0, 0);
 }
 document.querySelectorAll("nav button").forEach((b) => b.onclick = () => go(b.dataset.t));
@@ -153,6 +205,8 @@ function collect() {
     machine: $("machine").value.trim(), serial: $("serial").value.trim(), contract: $("contract").value.trim(),
     request: lines($("request").value), works: lines($("works").value), remarks: lines($("remarks").value),
     parts: $("partsOn").checked ? parts.filter((p) => p.name) : [],
+    // галочка — такое же состояние акта, как строки: без неё снятые запчасти возвращались после перезагрузки
+    _partsOn: $("partsOn").checked,
     labor: w === "warranty" ? [] : labor.map((l) => ({ ...l, date: fmtShort(l.date) })),
     manufacturer: settings.manufacturer,
     dateText: iso ? `« ${+dd} » ${MONTHS[m - 1]} ${y} г.` : "",
@@ -170,7 +224,7 @@ function fill(d) {
   $("parts").innerHTML = ""; $("labor").innerHTML = "";
   const objs = (a) => (a || []).filter((r) => r && !Array.isArray(r));
   objs(d._parts).forEach(addPart); objs(d._labor).forEach(addLabor);
-  $("partsOn").checked = !!objs(d._parts).length;
+  $("partsOn").checked = d._partsOn ?? !!objs(d._parts).length;
   engIdx = engAt(d._eng);
   renderStaff(); sync();
 }
@@ -186,7 +240,10 @@ function sync() {
 // _pv: просмотр был открыт — мобильный браузер после скачивания файла перезагружает страницу
 let pvKind = "act";
 const pvOpen = (k) => $("pv").classList.contains("on") && pvKind === k;
-function persist() { save(KEY.draft, { ...collect(), _id: curId, _pv: pvOpen("act") }); }
+function persist() {
+  const ok = save(KEY.draft, { ...collect(), _v: DRAFT_V, _id: curId, _pv: pvOpen("act") });
+  markState("act", ok);
+}
 addEventListener("pagehide", persist);
 document.addEventListener("visibilitychange", () => { if (document.hidden) persist(); });
 $("act").addEventListener("input", (e) => { e.target.closest(".bad")?.classList.remove("bad"); persist(); });
@@ -311,27 +368,50 @@ showSettings();
 
 // ---------- архив ----------
 const KINDS = { act: { name: "Акт о сервисе", icon: "file" }, exp: { name: "Акт о материалах", icon: "cart" }, hoz: { name: "Акт о хозрасходах", icon: "coin" } };
+// запись архива могла прийти из старой версии приложения или из чужой резервной копии:
+// читаем её защищённо и приводим к форме, которую понимают fill/fillExp/fillHoz
+const WARRANTY_V = ["warranty", "none", "commission"];
+const goalText = (g) => (Array.isArray(g) ? (g[0] || "") : (g || ""));
+const checksOf = (h) => (Array.isArray(h.checks) ? h.checks.filter((c) => c && typeof c === "object") : []);
+function repairRecord(h) {
+  if (!h || typeof h !== "object" || Array.isArray(h)) return null;
+  const r = { ...h };
+  if (!KINDS[r.kind]) r.kind = "act";
+  if (r.kind === "act" && !WARRANTY_V.includes(r.warranty)) r.warranty = "warranty";
+  r.checks = checksOf(r).map((c) => ({ ...c, sum: +c.sum || 0 }));
+  if (Array.isArray(r._checks)) r._checks = r._checks.filter((c) => c && typeof c === "object");
+  else delete r._checks;
+  if (r.goal != null && typeof r.goal !== "string" && !Array.isArray(r.goal)) delete r.goal;
+  return r;
+}
 function renderHist() {
+  hist = hist.filter((h) => h && typeof h === "object");
   $("hList").innerHTML = hist.length ? "" : '<p class="empty">Пока пусто. Документ попадает сюда при сохранении DOCX или PDF.</p>';
   const tab = go;
   hist.forEach((h, i) => {
-    const k = h.kind || "act", t = KINDS[k];
+    const k = h.kind || "act", t = KINDS[k] || KINDS.act, checks = checksOf(h);
     const r = mk(`<div class="it">${ic(t.icon)}<div><b></b><small></small></div></div>`);
-    r.querySelector("b").textContent = k === "exp" ? h.goal || "(без цели)" : k === "hoz" ? h.goal[0] || "(без цели)" : h.customer || "(без заказчика)";
+    r.querySelector("b").textContent = k === "exp" ? goalText(h.goal) || "(без цели)" : k === "hoz" ? goalText(h.goal) || "(без цели)" : h.customer || "(без заказчика)";
     r.querySelector("small").textContent = [t.name, ...(k === "act" ? [h.machine, h.serial, h.dateText]
-      : [h.dateText || h.checks[0]?.date, "чеков: " + h.checks.length, money(checksTotal(h.checks))])].filter(Boolean).join(" · ");
+      : [h.dateText || checks[0]?.date, "чеков: " + checks.length, money(checksTotal(checks))])].filter(Boolean).join(" · ");
+    // открытие/копия: битая запись не должна ронять обработчик, который уже успел переписать форму
+    const run = (fn) => {
+      const rec = repairRecord(h);
+      if (!rec) return toast("Запись в архиве повреждена — открыть нельзя");
+      try { fn(rec); tab(rec.kind); } catch (err) { console.error(err); toast("Запись в архиве повреждена — открыть нельзя"); }
+    };
     const o = mk(`<button class="btn">Открыть</button>`);
-    o.onclick = () => {
-      if (k === "exp") { curExpId = h._id; fillExp(h); } else if (k === "hoz") { curHozId = h._id; fillHoz(h); } else { curId = h._id; fill(h); }
-      tab(k);
-    };
+    o.onclick = () => run((rec) => {
+      if (rec.kind === "exp") { curExpId = rec._id; fillExp(rec); }
+      else if (rec.kind === "hoz") { curHozId = rec._id; fillHoz(rec); }
+      else { curId = rec._id; fill(rec); }
+    });
     const c = mk(`<button class="btn">Копия</button>`);
-    c.onclick = () => {
-      if (k === "exp") { curExpId = null; fillExp(h); persistExp(); }
-      else if (k === "hoz") { curHozId = null; fillHoz({ ...h, _iso: todayISO() }); persistHoz(); }
-      else { curId = null; fill({ ...h, _iso: todayISO() }); persist(); }
-      tab(k);
-    };
+    c.onclick = () => run((rec) => {
+      if (rec.kind === "exp") { curExpId = null; fillExp(rec); persistExp(); }
+      else if (rec.kind === "hoz") { curHozId = null; fillHoz({ ...rec, _iso: todayISO() }); persistHoz(); }
+      else { curId = null; fill({ ...rec, _iso: todayISO() }); persist(); }
+    });
     const x = mk(`<button class="btn d" aria-label="Удалить">${ic("trash")}</button>`);
     x.onclick = () => { if (confirm(`Удалить «${t.name}» из архива?`)) { hist.splice(i, 1); save(KEY.hist, hist); renderHist(); } };
     r.append(o, c, x); $("hList").appendChild(r);
@@ -345,20 +425,56 @@ function archive(d) {
   if (d.kind === "exp") d._id = curExpId = curExpId || Date.now();
   else if (d.kind === "hoz") d._id = curHozId = curHozId || Date.now();
   else d._id = curId = curId || Date.now();
+  const isNew = !hist.some((h) => h._id === d._id);
+  const full = isNew && hist.length >= 100;
   hist = [d, ...hist.filter((h) => h._id !== d._id)].slice(0, 100);
-  save(KEY.hist, hist); renderHist();
+  const ok = save(KEY.hist, hist);
+  if (!ok) {
+    // показывать запись, которая не сохранилась, нельзя: после перезапуска её не будет. Возвращаем реальный архив
+    hist = load(KEY.hist, []);
+  }
+  renderHist();
+  return { ok, full };
 }
 $("backupExp").onclick = () => dl(new Blob([JSON.stringify({ staff, hist, settings })], { type: "application/json" }), `akt-backup-${todayISO()}.json`);
 $("imp").onclick = () => $("impFile").click();
 $("impFile").onchange = async (e) => {
-  try {
-    const j = JSON.parse(await e.target.files[0].text());
-    if (!confirm("Заменить текущие данные резервной копией?")) return;
-    staff = j.staff || []; hist = j.hist || []; settings = { ...SET_DEF, ...(j.settings || settings) };
-    save(KEY.staff, staff); save(KEY.hist, hist); save(KEY.set, settings);
-    markSigners(); showSettings(); engIdx = respIdx = hrespIdx = engAt(-1); renderStaff(); renderHist(); toast("Импортировано");
-  } catch { toast("Не удалось прочитать файл"); }
+  const file = e.target.files[0];
   e.target.value = "";
+  if (!file) return;
+  // валидируем копию ДО любой записи: битый или чужой файл не должен затирать данные устройства
+  let next;
+  try {
+    const j = JSON.parse(await file.text());
+    if (!j || typeof j !== "object" || Array.isArray(j)) throw new Error("not a backup");
+    const asText = (v) => (typeof v === "string" ? v : "");
+    if (!Array.isArray(j.staff) || !Array.isArray(j.hist)) throw new Error("bad schema");
+    const nextStaff = j.staff.map((s) => {
+      const o = { name: asText(s?.name).trim(), pos: asText(s?.pos).trim() || "сервисный инженер" };
+      // признак подписанта переносим, только если он записан: старые копии восстанавливаются по подписям в настройках
+      if (typeof s?.sign === "boolean") o.sign = s.sign;
+      return o;
+    }).filter((s) => s.name);
+    const nextHist = j.hist.filter((h) => h && typeof h === "object" && h._id != null).map(repairRecord).filter(Boolean);
+    const nextSet = {};
+    if (j.settings && typeof j.settings === "object") {
+      Object.keys(SET_DEF).forEach((k) => { if (typeof j.settings[k] === "string") nextSet[k] = j.settings[k]; });
+    }
+    next = { nextStaff, nextHist, nextSet };
+  } catch {
+    toast("Не удалось прочитать файл: это не резервная копия этого приложения");
+    return;
+  }
+  const { nextStaff, nextHist, nextSet } = next;
+  const ok = confirm(`Заменить текущие данные резервной копией?\n\nСейчас: сотрудников ${staff.length}, документов ${hist.length}.\nВ файле: сотрудников ${nextStaff.length}, документов ${nextHist.length}.`);
+  if (!ok) return;
+  // снимок текущего состояния: после замены его можно вернуть тем же импортом
+  dl(new Blob([JSON.stringify({ staff, hist, settings })], { type: "application/json" }), `akt-before-import-${todayISO()}.json`);
+  staff = nextStaff; hist = nextHist; settings = { ...SET_DEF, ...nextSet };
+  const saved = [save(KEY.staff, staff), save(KEY.hist, hist), save(KEY.set, settings)].every(Boolean);
+  // замена уже произошла: сбой отрисовки не должен выдаваться за «файл не является копией»
+  try { markSigners(); showSettings(); engIdx = respIdx = hrespIdx = engAt(-1); renderStaff(); renderHist(); persistAll(); } catch (err) { console.error(err); }
+  toast(saved ? "Импортировано" : "Данные заменены, но не сохранились на устройстве: закрывать приложение нельзя. Сделайте Экспорт.", saved ? 3000 : 10000);
 };
 
 // ---------- файл / просмотр ----------
@@ -371,16 +487,22 @@ const fname = (d) => (d.kind === "exp" ? "Отчет_о_покупке_" + sumNa
   : "Акт_" + [d.customer, d.machine, d.serial, d.dateText.replace(/[«»]/g, "").trim()].filter(Boolean).join("_")).replace(/[\\/:*?"<>|\s]+/g, "_") + ".docx";
 let lastBlob = null, lastData = null;
 
+// двойное касание по «Просмотру» не должно запускать две сборки в один #pvpage
+let building = false;
 async function openPreview(kind = "act") {
-  const [get, check, build] = { act: [collect, validate, buildDoc], exp: [collectExp, validateExp, buildExp], hoz: [collectHoz, validateHoz, buildHoz] }[kind];
-  const d = get(), bad = check(d);
-  if (bad.length) {
-    toast("Заполните отмеченные поля");
-    if (kind === "act") revealEl(bad[0]);
-    bad[0].scrollIntoView({ block: "center", behavior: "smooth" });
-    return;
-  }
+  if (building) return;
+  building = true;
+  const btns = [$("preview"), $("expPreview"), $("hozPreview")].filter(Boolean);
+  btns.forEach((b) => (b.disabled = true));
   try {
+    const [get, check, build] = { act: [collect, validate, buildDoc], exp: [collectExp, validateExp, buildExp], hoz: [collectHoz, validateHoz, buildHoz] }[kind];
+    const d = get(), bad = check(d);
+    if (bad.length) {
+      toast("Заполните отмеченные поля");
+      if (kind === "act") revealEl(bad[0]);
+      bad[0].scrollIntoView({ block: "center", behavior: "smooth" });
+      return;
+    }
     lastData = d; pvKind = kind;
     lastBlob = await DOCXLIB.Packer.toBlob(build(DOCXLIB, d));
     const box = $("pvpage"); box.innerHTML = ""; box.style.zoom = 1;
@@ -388,13 +510,24 @@ async function openPreview(kind = "act") {
     $("pv").classList.add("on"); document.body.style.overflow = "hidden"; persistAll();
     const sec = box.querySelector("section");
     if (sec) box.style.zoom = Math.min(1, (window.innerWidth - 12) / sec.offsetWidth);
-  } catch (e) { console.error(e); toast("Ошибка сборки документа"); }
+  } catch (e) { console.error(e); toast("Не удалось собрать документ. Проверьте данные и попробуйте ещё раз"); }
+  finally { building = false; btns.forEach((b) => (b.disabled = false)); }
 }
 $("preview").onclick = () => openPreview("act");
 $("expPreview").onclick = () => openPreview("exp");
 $("hozPreview").onclick = () => openPreview("hoz");
 $("pvClose").onclick = () => { $("pv").classList.remove("on"); document.body.style.overflow = ""; persistAll(); };
-$("pvDocx").onclick = () => { dl(lastBlob, fname(lastData)); archive({ ...lastData }); toast("DOCX сохранён"); };
+// сохранение файла и записи в архив: одно сообщение на оба исхода, иначе предупреждение об архиве затирается тостом «сохранён»
+function savedNote(kind, r) {
+  if (!r.ok) return "Файл скачан, но в архив не попал: устройство не дало записать. Сделайте Архив → Экспорт.";
+  return kind + " сохранён" + (r.full ? ". Архив полон: самый старый документ вытеснен — сделайте Экспорт." : "");
+}
+$("pvDocx").onclick = () => {
+  if (!lastBlob || !lastData) return openPreview(pvKind);
+  dl(lastBlob, fname(lastData));
+  const r = archive({ ...lastData });
+  toast(savedNote("DOCX", r), r.ok && !r.full ? 3000 : 9000);
+};
 // PDF собирается в приложении из отрисованных листов: системная печать в установленном PWA ненадёжна
 async function makePdf() {
   const box = $("pvpage"), z = box.style.zoom; box.style.zoom = 1;
@@ -414,7 +547,8 @@ $("pvPdf").onclick = async () => {
   const b = $("pvPdf"); b.disabled = true; toast("Готовлю PDF…");
   try {
     dl(await makePdf(), fname(lastData).replace(/\.docx$/, ".pdf"));
-    archive({ ...lastData }); toast("PDF сохранён");
+    const r = archive({ ...lastData });
+    toast(savedNote("PDF", r), r.ok && !r.full ? 3000 : 9000);
   } catch (e) { console.error(e); toast("Не удалось создать PDF"); }
   b.disabled = false;
 };
@@ -529,7 +663,10 @@ function fillExp(d) {
   respIdx = engAt(d._resp);
   renderStaff(); refreshExp();
 }
-function persistExp() { save(KEY.expDraft, { ...collectExp(), _id: curExpId, _pv: pvOpen("exp") }); }
+function persistExp() {
+  const ok = save(KEY.expDraft, { ...collectExp(), _v: DRAFT_V, _id: curExpId, _pv: pvOpen("exp") });
+  markState("exp", ok);
+}
 function refreshExp() {
   const d = collectExp();
   $("expTot").textContent = $("tbT").textContent = rub(checksTotal(d.checks));
@@ -573,7 +710,10 @@ function fillHoz(d) {
   hrespIdx = engAt(d._resp);
   renderStaff(); refreshHoz();
 }
-function persistHoz() { save(KEY.hozDraft, { ...collectHoz(), _id: curHozId, _pv: pvOpen("hoz") }); }
+function persistHoz() {
+  const ok = save(KEY.hozDraft, { ...collectHoz(), _v: DRAFT_V, _id: curHozId, _pv: pvOpen("hoz") });
+  markState("hoz", ok);
+}
 function persistAll() { persist(); persistExp(); persistHoz(); }
 function refreshHoz() {
   const d = collectHoz();
@@ -710,14 +850,15 @@ $("scanTorch").onclick = async () => {
 document.addEventListener("visibilitychange", () => { if (document.hidden && scanStream) stopScan(); });
 
 // ---------- старт ----------
-renderHist();
-try { const dr = load(KEY.draft, null); if (dr) { curId = dr._id || null; fill(dr); if (dr._pv) { go("act"); openPreview(); } } else fill({}); } catch { fill({}); }
+// одна битая запись в архиве не должна обрывать восстановление черновиков и регистрацию service worker
+try { renderHist(); } catch (e) { console.error(e); }
+try { const dr = migrateDraft(load(KEY.draft, null)); if (dr) { curId = dr._id || null; fill(dr); if (dr._pv) { go("act"); openPreview(); } } else fill({}); } catch { fill({}); }
 try {
-  const de = load(KEY.expDraft, null); curExpId = de?._id || null; fillExp(de || {});
+  const de = migrateDraft(load(KEY.expDraft, null)); curExpId = de?._id || null; fillExp(de || {});
   if (de?._pv) { go("exp"); openPreview("exp"); }
 } catch { fillExp({}); }
 try {
-  const dh = load(KEY.hozDraft, null); curHozId = dh?._id || null; fillHoz(dh || {});
+  const dh = migrateDraft(load(KEY.hozDraft, null)); curHozId = dh?._id || null; fillHoz(dh || {});
   if (dh?._pv) { go("hoz"); openPreview("hoz"); }
 } catch { fillHoz({}); }
 go(curDoc || "home"); // curDoc задан, только если восстановлен открытый просмотр

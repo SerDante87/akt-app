@@ -172,7 +172,7 @@ function buildDoc(docx, d) {
   });
 }
 const rub = (n) => { const k = Math.round((+n || 0) * 100); return `${Math.floor(k / 100)} руб. ${String(k % 100).padStart(2, "0")} коп.`; };
-const checksTotal = (checks) => checks.reduce((s, c) => s + (+c.sum || 0), 0);
+const checksTotal = (checks) => (Array.isArray(checks) ? checks : []).reduce((s, c) => s + (+c?.sum || 0), 0);
 
 // Гриф «Утверждаю» справа (Tahoma 12, левый отступ 324 pt как в образцах): значение на линии, подпись в скобках под ней
 function stampParas(docx, pos, name) {

@@ -43,7 +43,8 @@ input,textarea,button,select{font:inherit;color:inherit;caret-color:var(--acc)}
 /* шапка и вкладки */
 header{position:sticky;top:var(--fT);z-index:5;background:var(--paper);margin:var(--fT) var(--fR) 0 var(--fL);
   border-bottom:2px solid var(--ink);display:flex;flex-wrap:wrap;align-items:flex-end;gap:0 24px;padding:0 16px}
-header h1{font-size:18px;font-style:italic;font-weight:700;margin:0;padding:14px 0 6px;flex:1 1 auto}
+header h1{font-size:18px;font-style:italic;font-weight:700;margin:0;padding:14px 0 6px;flex:1 1 auto;
+  min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} /* длинный заголовок уступает место статусу, а не ломает шапку */
 nav{display:flex;gap:4px;flex:0 1 auto}
 nav button{min-height:48px;padding:0 20px;background:none;border:0;border-bottom:4px solid transparent;font-weight:600;color:var(--mut);cursor:pointer}
 nav button.on{color:var(--ink);border-color:var(--ink)}
@@ -51,6 +52,14 @@ nav button.on{color:var(--ink);border-color:var(--ink)}
 @media (max-width:420px){nav button{font-size:15px}} /* четыре вкладки в ширину телефона без слипания */
 /* width, а не только flex-basis: Safari мерил вкладки по иконке (24px), и «Архив» уезжал за рамку на 32px */
 #homeBtn{flex:0 0 56px;width:56px;padding:0;display:grid;place-items:center}
+/* статус автосохранения: точка-клеймо и время; при сбое записи «Не сохранено» не прячется и на телефоне */
+.savestate{display:inline-flex;align-items:center;gap:7px;align-self:center;flex:none;white-space:nowrap;
+  font-size:12px;font-style:italic;font-weight:600;color:var(--mut);padding:0 2px}
+.savestate::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--acc);flex:none}
+.savestate .sv-t{font-variant-numeric:tabular-nums}
+.savestate[data-ok="0"]{color:var(--bad);font-style:normal}
+.savestate[data-ok="0"]::before{background:var(--bad)}
+@media (max-width:560px){.savestate:not([data-ok="0"]) .sv-l{display:none}}
 
 /* стартовый экран: выбор документа */
 .docs{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;max-width:720px}
@@ -345,6 +354,7 @@ setTimeout(x,matchMedia("(prefers-reduced-motion:reduce)").matches?1300:3400);s.
 
 <header>
   <h1 id="ttl">Документы</h1>
+  <span id="saveState" class="savestate hide" role="status" aria-live="polite"><span class="sv-l"></span><span class="sv-t"></span></span>
   <nav>
     <button data-t="home" class="on" id="homeBtn" aria-label="Документы"><svg class="ic"><use href="#i-home"/></svg></button>
     <button data-t="act" class="hide" id="docBtn"></button>
