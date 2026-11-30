@@ -92,7 +92,6 @@
       .vial { width: 5rem; }
     }
     @media (min-width: 600px) {
-      .fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .machine { padding-inline: 1.5rem; }
     }
   </style>
@@ -127,8 +126,12 @@
           <label class="field">Между рядами опор, мм
             <input class="reading" name="span" placeholder="Например, 1200" inputmode="decimal" autocomplete="off" aria-describedby="span-hint">
           </label>
+          <label class="field">Ход опоры за 1 оборот, мм
+            <input class="reading" name="travel" placeholder="Для расчёта поворота" inputmode="decimal" autocomplete="off" aria-describedby="travel-hint">
+          </label>
         </div>
         <p id="span-hint" class="hint">Для расчёта в мм возьмите цену деления с уровня, а расстояние — по направлению замера.</p>
+        <p id="travel-hint" class="hint">У прямого однозаходного винта ход равен шагу резьбы. У клиновой опоры укажите её вертикальное перемещение за оборот.</p>
         <fieldset>
           <legend>Как регулировать?</legend>
           <div class="choices methods">
@@ -150,6 +153,7 @@
       <div class="answer" aria-live="polite" aria-atomic="true">
         <strong id="action">Укажите направление и отклонение пузырька.</strong>
         <p id="correction" hidden></p>
+        <p id="rotation" hidden></p>
       </div>
       <p id="error" class="error" role="alert" hidden></p>
     </form>
@@ -158,6 +162,7 @@
       <details>
         <summary>Как проверить результат</summary>
         <p>Пузырёк смещается к высокой стороне. Расчётная поправка равна числу делений, умноженному на цену деления в мм/м и расстояние между рядами опор в метрах.</p>
+        <p>Число оборотов равно поправке в миллиметрах, делённой на вертикальный ход опоры за оборот. Для пары расчёт предполагает одинаковый ход обеих опор. Направление вращения зависит от конструкции опоры.</p>
         <p>Перед замером проверьте ноль уровня разворотом на 180°. Делайте небольшие корректировки и повторяйте замеры по обеим осям. Порядок регулировки, нагружение опор и контроль скручивания станины определяются руководством станка.</p>
         <p><a href="https://www.wylerag.com/en/support/faq/">WYLER · Проверка и чтение уровня</a></p>
       </details>

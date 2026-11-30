@@ -1,15 +1,17 @@
 'use strict';
 
 const form = document.getElementById('level-form');
-const { divisions, sensitivity, span, side, method } = form.elements;
+const { divisions, sensitivity, span, travel, side, method } = form.elements;
 const supports = [...form.querySelectorAll('.support')];
 const vial = form.querySelector('.vial');
 const action = document.getElementById('action');
 const correction = document.getElementById('correction');
+const rotation = document.getElementById('rotation');
 const error = document.getElementById('error');
 const opposite = { left: 'right', right: 'left', front: 'back', back: 'front' };
 const supportNames = { left: 'левые', right: 'правые', front: 'передние', back: 'задние' };
 const numberFormat = new Intl.NumberFormat('ru-RU', { maximumSignificantDigits: 4 });
+const angleFormat = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
 
 function readDecimal(field, minimum) {
   const raw = field.value.trim().replace(',', '.');
@@ -21,10 +23,22 @@ function readDecimal(field, minimum) {
     : NaN;
 }
 
+function formatRotation(tenthsOfDegree) {
+  if (tenthsOfDegree === 0) return 'менее 0,1°';
+
+  const fullTurns = Math.floor(tenthsOfDegree / 3600);
+  const degrees = (tenthsOfDegree % 3600) / 10;
+  const parts = [];
+  if (fullTurns) parts.push(`${angleFormat.format(fullTurns)}\u00a0об.`);
+  if (degrees) parts.push(`${angleFormat.format(degrees)}°`);
+  return parts.join(' + ');
+}
+
 function update() {
   const count = readDecimal(divisions, 0);
   const scale = readDecimal(sensitivity, Number.MIN_VALUE);
   const distance = readDecimal(span, Number.MIN_VALUE);
+  const travelPerTurn = readDecimal(travel, Number.MIN_VALUE);
   const high = side.value;
   const raise = method.value === 'raise';
   const active = Number.isFinite(count) && count > 0 && high;
@@ -50,10 +64,16 @@ function update() {
   divisions.setAttribute('aria-invalid', String(Number.isNaN(count)));
   sensitivity.setAttribute('aria-invalid', String(Number.isNaN(scale)));
   span.setAttribute('aria-invalid', String(Number.isNaN(distance)));
+  travel.setAttribute('aria-invalid', String(Number.isNaN(travelPerTurn)));
   const height = count * scale * (distance / 1000);
   const hasHeight = Boolean(target) && scale !== null && distance !== null;
   correction.hidden = !hasHeight || !Number.isFinite(height) || height <= 0;
   correction.textContent = correction.hidden ? '' : `Расчётное перемещение стороны — ${numberFormat.format(height)}\u00a0мм.`;
+
+  const hasRotation = !correction.hidden && Number.isFinite(travelPerTurn);
+  const tenthsOfDegree = hasRotation ? Math.round((height / travelPerTurn) * 3600) : NaN;
+  rotation.hidden = !Number.isSafeInteger(tenthsOfDegree);
+  rotation.textContent = rotation.hidden ? '' : `Поворот каждого винта — ${formatRotation(tenthsOfDegree)}.`;
 
   error.textContent = '';
   if (Number.isNaN(count)) {
@@ -62,6 +82,10 @@ function update() {
     error.textContent = 'Цена деления и расстояние должны быть положительными числами.';
   } else if (hasHeight && (!Number.isFinite(height) || height <= 0)) {
     error.textContent = 'Значения вне диапазона расчёта.';
+  } else if (Number.isNaN(travelPerTurn)) {
+    error.textContent = 'Ход опоры за оборот должен быть положительным числом.';
+  } else if (hasRotation && rotation.hidden) {
+    error.textContent = 'Значения вне диапазона расчёта поворота.';
   }
   error.hidden = !error.textContent;
 }
