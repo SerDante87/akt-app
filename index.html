@@ -66,6 +66,7 @@ nav button.on{color:var(--ink);border-color:var(--ink)}
 .doc{display:flex;align-items:center;gap:16px;min-height:88px;padding:14px 18px;background:var(--surf);border:1.5px solid var(--ink);border-radius:var(--r);text-align:left;cursor:pointer;font-weight:600;transition:transform .12s var(--ease)}
 .doc:active{transform:scale(.99);background:var(--acc-soft)}
 .doc>span{flex:1;min-width:0}
+.docs a.doc{color:inherit;text-decoration:none}
 .doc b{display:block;font-size:18px;line-height:1.3}
 .doc small{display:block;font-weight:450;color:var(--mut);font-size:14px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body.home{padding-bottom:calc(var(--fB) + 20px)}
@@ -370,6 +371,7 @@ setTimeout(x,matchMedia("(prefers-reduced-motion:reduce)").matches?1300:3400);s.
    <button type="button" class="doc" data-go="act"><svg class="ic"><use href="#i-file"/></svg><span><b>Акт сервисных работ</b><small id="hAct"></small></span><svg class="ic"><use href="#i-next"/></svg></button>
    <button type="button" class="doc" data-go="exp"><svg class="ic"><use href="#i-cart"/></svg><span><b>Отчёт о покупке вспомогательных материалов</b><small id="hExp"></small></span><svg class="ic"><use href="#i-next"/></svg></button>
    <button type="button" class="doc" data-go="hoz"><svg class="ic"><use href="#i-coin"/></svg><span><b>Отчёт о хозрасходах</b><small id="hHoz"></small></span><svg class="ic"><use href="#i-next"/></svg></button>
+   <a class="doc" href="./level/"><img class="ic" src="./level/icon-192.png" alt=""><span><b>Выверка станка</b><small>Калькулятор для четырёх опор</small></span><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg></a>
   </div>
  </div>
 </section>
