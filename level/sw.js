@@ -1,7 +1,7 @@
 'use strict';
 
 const PREFIX = 'akt-level-v';
-const VERSION = PREFIX + '3';
+const VERSION = PREFIX + '4';
 const SCOPE = self.registration.scope;
 const FILES = ['./', 'index.html', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 

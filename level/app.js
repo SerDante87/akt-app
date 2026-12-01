@@ -3,8 +3,8 @@
 const form = document.getElementById('level-form');
 const { sideX, sideY, divisionsX, divisionsY, spanX, spanY, sensitivity, travel, method, view } = form.elements;
 const axes = [
-  { side: sideX, divisions: divisionsX, span: spanX },
-  { side: sideY, divisions: divisionsY, span: spanY },
+  { name: 'Лево–право', side: sideX, divisions: divisionsX, span: spanX },
+  { name: 'Перед–зад', side: sideY, divisions: divisionsY, span: spanY },
 ];
 const supports = [...form.querySelectorAll('.support')];
 const profiles = { front: [2, 3], right: [3, 1] };
@@ -32,13 +32,15 @@ function readDecimal(field, minimum = Number.MIN_VALUE) {
   return result;
 }
 
-function readAxis({ side, divisions, span }) {
+function readAxis({ name, side, divisions, span }) {
   const center = side.value === 'center';
   if (divisions.disabled !== center) divisions.value = center ? '0' : '';
   divisions.disabled = center;
   const count = readDecimal(divisions, 0);
   const high = center || count === 0 ? 'center' : (Number.isFinite(count) && side.value) || '';
-  return { high, count, distance: readDecimal(span) };
+  const needsCount = Boolean(side.value) && !center && count === null;
+  divisions.toggleAttribute('data-needed', needsCount);
+  return { name, high, count, needsCount, distance: readDecimal(span) };
 }
 
 function formatRotation(tenthsOfDegree) {
@@ -54,7 +56,8 @@ function formatRotation(tenthsOfDegree) {
 
 function update() {
   const observations = axes.map(readAxis);
-  const complete = observations.every(({ high }) => high);
+  const incomplete = observations.filter(({ high }) => !high);
+  const complete = incomplete.length === 0;
   const outOfLevel = observations.filter(({ high }) => high && high !== 'center');
   const moving = complete && outOfLevel.length > 0;
   const scale = readDecimal(sensitivity);
@@ -92,9 +95,19 @@ function update() {
     return { title, heightText, turnText, affected, fraction: hasHeight ? height / maxHeight : changes.length / (corrections.length || 1) };
   });
 
-  action.textContent = !complete ? 'Укажите показания по двум направлениям.'
-    : !moving ? 'Пузырёк по центру в обоих направлениях.'
+  const missingCounts = incomplete.filter(({ needsCount }) => needsCount);
+  if (missingCounts.length === 2) {
+    action.textContent = 'Введите число делений по обеим осям.';
+  } else if (missingCounts.length === 1) {
+    action.textContent = `Введите число делений в строке «${missingCounts[0].name}».`;
+  } else if (incomplete.length === 1) {
+    action.textContent = `Укажите показание в строке «${incomplete[0].name}».`;
+  } else if (!complete) {
+    action.textContent = 'Укажите показания по двум направлениям.';
+  } else {
+    action.textContent = !moving ? 'Пузырёк по центру в обоих направлениях.'
       : (raise ? 'Поднимите отмеченные опоры.' : 'Опустите отмеченные опоры.');
+  }
   hint.textContent = moving && !hasHeight ? 'Для поправок в мм откройте «Параметры расчёта».'
     : moving ? 'После регулировки перемерьте обе оси.' : '';
   hint.hidden = !hint.textContent;

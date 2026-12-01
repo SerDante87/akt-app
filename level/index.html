@@ -39,7 +39,7 @@
     fieldset { border: 0; margin: 0; min-width: 0; padding: 0; }
     legend { margin-bottom: .35rem; padding: 0; font-weight: 650; }
     .choices, .fields { display: grid; gap: .4rem; }
-    .axis { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(3.35rem, .85fr); }
+    .axis { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(3.35rem, .85fr); align-items: end; }
     .methods, .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .views { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .choice { position: relative; }
@@ -61,7 +61,9 @@
     .field { display: grid; align-content: end; gap: .3rem; font-size: .9rem; font-weight: 600; }
     .reading { width: 100%; padding: .45rem .6rem; font-size: 1rem; font-variant-numeric: tabular-nums; caret-color: var(--green); }
     .reading::placeholder { color: var(--muted); opacity: 1; }
+    .axis-reading { display: grid; min-width: 0; gap: .2rem; text-align: center; font-size: .75rem; font-weight: 650; }
     .axis .reading { text-align: center; padding-inline: .2rem; }
+    .axis .reading[data-needed]:not([aria-invalid="true"]) { border-color: var(--green); background: var(--active); }
     .reading:disabled { background: var(--bed); color: var(--muted); opacity: 1; }
     .reading[aria-invalid="true"] { border-color: var(--error); }
     .hint { font-size: .85rem; color: var(--muted); }
@@ -160,7 +162,9 @@
             <label class="choice"><input type="radio" name="sideX" value="left"><span>Влево</span></label>
             <label class="choice"><input type="radio" name="sideX" value="center"><span>По центру</span></label>
             <label class="choice"><input type="radio" name="sideX" value="right"><span>Вправо</span></label>
-            <input class="reading" name="divisionsX" aria-label="Смещение лево–право, делений" placeholder="Дел." inputmode="decimal" autocomplete="off">
+            <label class="axis-reading">Делений
+              <input class="reading" name="divisionsX" aria-label="Смещение лево–право, делений" placeholder="—" inputmode="decimal" autocomplete="off">
+            </label>
           </div>
         </fieldset>
         <fieldset>
@@ -169,7 +173,9 @@
             <label class="choice"><input type="radio" name="sideY" value="front"><span>Вперёд</span></label>
             <label class="choice"><input type="radio" name="sideY" value="center"><span>По центру</span></label>
             <label class="choice"><input type="radio" name="sideY" value="back"><span>Назад</span></label>
-            <input class="reading" name="divisionsY" aria-label="Смещение перед–зад, делений" placeholder="Дел." inputmode="decimal" autocomplete="off">
+            <label class="axis-reading">Делений
+              <input class="reading" name="divisionsY" aria-label="Смещение перед–зад, делений" placeholder="—" inputmode="decimal" autocomplete="off">
+            </label>
           </div>
         </fieldset>
         <fieldset>
