@@ -216,7 +216,7 @@
         </fieldset>
       </div>
       <details class="settings" id="parameters">
-        <summary>Параметры расчёта <small>мм и обороты</small></summary>
+        <summary>Параметры расчёта <small>мм, обороты и ходы ключа</small></summary>
         <div class="fields">
           <label class="field">Цена 1 деления, мм/м
             <input class="reading" name="sensitivity" placeholder="Например, 0,02" inputmode="decimal" autocomplete="off">
@@ -230,8 +230,12 @@
           <label class="field">Между передними и задними опорами, мм
             <input class="reading" name="spanY" placeholder="Например, 800" inputmode="decimal" autocomplete="off">
           </label>
+          <label class="field">Рабочий ход ключа, °
+            <input class="reading" name="wrench" placeholder="Например, 120" inputmode="decimal" autocomplete="off" aria-describedby="wrench-hint">
+          </label>
         </div>
         <p id="travel-hint" class="hint">У прямого однозаходного винта ход равен шагу резьбы. У клиновой опоры берите вертикальный ход за оборот. Для углов предполагается одинаковый ход всех винтов.</p>
+        <p id="wrench-hint" class="hint">Введите угол, на который ключ реально поворачивает болт между перестановками. На последнем ходу докрутите на указанный остаток.</p>
       </details>
       <p id="error" class="error" role="alert" hidden></p>
       <div class="answer" aria-live="polite" aria-atomic="true">
@@ -250,10 +254,10 @@
         <div id="top-view">
           <div class="machine">
             <span class="bed" aria-hidden="true"></span>
-            <div class="support" id="back-left" data-sides="back left"><span class="foot" aria-hidden="true">·</span><span><b>Задняя левая</b><small data-height></small><small data-turn></small></span></div>
-            <div class="support" id="back-right" data-sides="back right"><span class="foot" aria-hidden="true">·</span><span><b>Задняя правая</b><small data-height></small><small data-turn></small></span></div>
-            <div class="support" id="front-left" data-sides="front left"><span class="foot" aria-hidden="true">·</span><span><b>Передняя левая</b><small data-height></small><small data-turn></small></span></div>
-            <div class="support" id="front-right" data-sides="front right"><span class="foot" aria-hidden="true">·</span><span><b>Передняя правая</b><small data-height></small><small data-turn></small></span></div>
+            <div class="support" id="back-left" data-sides="back left"><span class="foot" aria-hidden="true">·</span><span><b>Задняя левая</b><small data-height></small><small data-turn></small><small data-wrench></small></span></div>
+            <div class="support" id="back-right" data-sides="back right"><span class="foot" aria-hidden="true">·</span><span><b>Задняя правая</b><small data-height></small><small data-turn></small><small data-wrench></small></span></div>
+            <div class="support" id="front-left" data-sides="front left"><span class="foot" aria-hidden="true">·</span><span><b>Передняя левая</b><small data-height></small><small data-turn></small><small data-wrench></small></span></div>
+            <div class="support" id="front-right" data-sides="front right"><span class="foot" aria-hidden="true">·</span><span><b>Передняя правая</b><small data-height></small><small data-turn></small><small data-wrench></small></span></div>
           </div>
           <p class="orientation hint">Передняя сторона станка</p>
         </div>
@@ -265,8 +269,8 @@
             <div class="post"></div>
           </div>
           <div class="profile-labels">
-            <div><strong></strong><small data-height></small><small data-turn></small></div>
-            <div><strong></strong><small data-height></small><small data-turn></small></div>
+            <div><strong></strong><small data-height></small><small data-turn></small><small data-wrench></small></div>
+            <div><strong></strong><small data-height></small><small data-turn></small><small data-wrench></small></div>
           </div>
           <p class="profile-key hint" hidden><span><i></i>До</span><span><i></i>Цель</span><span>Без масштаба</span></p>
         </div>
@@ -336,10 +340,10 @@
             <li data-motion="hold"><span class="axon-chip" aria-hidden="true">·</span>Без регулировки</li>
           </ul>
           <ol class="axon-results" aria-label="Поправки на опорах">
-            <li data-axon-corner="back-left" data-motion="hold"><span class="axon-chip">1</span><span><strong>Задняя левая</strong><small data-height></small><small data-turn></small></span></li>
-            <li data-axon-corner="back-right" data-motion="hold"><span class="axon-chip">2</span><span><strong>Задняя правая</strong><small data-height></small><small data-turn></small></span></li>
-            <li data-axon-corner="front-left" data-motion="hold"><span class="axon-chip">3</span><span><strong>Передняя левая</strong><small data-height></small><small data-turn></small></span></li>
-            <li data-axon-corner="front-right" data-motion="hold"><span class="axon-chip">4</span><span><strong>Передняя правая</strong><small data-height></small><small data-turn></small></span></li>
+            <li data-axon-corner="back-left" data-motion="hold"><span class="axon-chip">1</span><span><strong>Задняя левая</strong><small data-height></small><small data-turn></small><small data-wrench></small></span></li>
+            <li data-axon-corner="back-right" data-motion="hold"><span class="axon-chip">2</span><span><strong>Задняя правая</strong><small data-height></small><small data-turn></small><small data-wrench></small></span></li>
+            <li data-axon-corner="front-left" data-motion="hold"><span class="axon-chip">3</span><span><strong>Передняя левая</strong><small data-height></small><small data-turn></small><small data-wrench></small></span></li>
+            <li data-axon-corner="front-right" data-motion="hold"><span class="axon-chip">4</span><span><strong>Передняя правая</strong><small data-height></small><small data-turn></small><small data-wrench></small></span></li>
           </ol>
         </figure>
       </section>

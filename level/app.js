@@ -1,7 +1,7 @@
 'use strict';
 
 const form = document.getElementById('level-form');
-const { sideX, sideY, divisionsX, divisionsY, spanX, spanY, sensitivity, travel, method, view } = form.elements;
+const { sideX, sideY, divisionsX, divisionsY, spanX, spanY, sensitivity, travel, wrench, method, view } = form.elements;
 const axes = [
   { name: 'Лево–право', side: sideX, divisions: divisionsX, span: spanX },
   { name: 'Перед–зад', side: sideY, divisions: divisionsY, span: spanY },
@@ -26,10 +26,10 @@ const opposite = { left: 'right', right: 'left', front: 'back', back: 'front' };
 const numberFormat = new Intl.NumberFormat('ru-RU', { maximumSignificantDigits: 4 });
 const angleFormat = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
 
-function readDecimal(field, minimum = Number.MIN_VALUE) {
+function readDecimal(field, minimum = Number.MIN_VALUE, maximum = Infinity) {
   const raw = field.value.trim().replace(',', '.');
   const value = Number(raw);
-  const valid = /^\d+(?:\.\d*)?$|^\.\d+$/.test(raw) && Number.isFinite(value) && value >= minimum;
+  const valid = /^\d+(?:\.\d*)?$|^\.\d+$/.test(raw) && Number.isFinite(value) && value >= minimum && value <= maximum;
   const result = raw ? (valid ? value : NaN) : null;
   field.setAttribute('aria-invalid', String(Number.isNaN(result)));
   return result;
@@ -57,6 +57,24 @@ function formatRotation(tenthsOfDegree) {
   return parts.join(' + ');
 }
 
+function formatWrenchMoves(tenthsOfDegree, stroke) {
+  if (tenthsOfDegree === 0) return 'Ключ: 1 ход менее 0,1°';
+  if (tenthsOfDegree <= stroke) return `Ключ: 1 ход на ${angleFormat.format(tenthsOfDegree / 10)}°`;
+
+  const remainder = tenthsOfDegree % stroke;
+  const fullMoves = (tenthsOfDegree - remainder) / stroke;
+  const moves = fullMoves + (remainder ? 1 : 0);
+  const full = `${angleFormat.format(fullMoves)}\u00a0×\u00a0${angleFormat.format(stroke / 10)}°`;
+  const last = remainder ? ` +\u00a0${angleFormat.format(remainder / 10)}°` : '';
+  return `Ходы ключа: ${angleFormat.format(moves)} · ${full}${last}`;
+}
+
+function showCorner(panel, { heightText, turnText, wrenchText }) {
+  panel.querySelector('[data-height]').textContent = heightText;
+  panel.querySelector('[data-turn]').textContent = turnText;
+  panel.querySelector('[data-wrench]').textContent = wrenchText;
+}
+
 function update() {
   const observations = axes.map(readAxis);
   const incomplete = observations.filter(({ high }) => !high);
@@ -65,6 +83,7 @@ function update() {
   const moving = complete && outOfLevel.length > 0;
   const scale = readDecimal(sensitivity);
   const travelPerTurn = readDecimal(travel);
+  const wrenchStroke = Math.round(readDecimal(wrench, 0.1, 180) * 10);
   const raise = method.value === 'raise';
   const arrow = raise ? '↑' : '↓';
   const hasDimensions = moving && Number.isFinite(scale) && outOfLevel.every(({ distance }) => Number.isFinite(distance));
@@ -85,17 +104,22 @@ function update() {
     const title = support.querySelector('b').textContent;
     let heightText = '';
     let turnText = '';
+    let wrenchText = '';
     if (affected) {
       heightText = hasHeight ? `${raise ? '+' : '−'}${numberFormat.format(height)}\u00a0мм` : (raise ? 'Поднять' : 'Опустить');
-      if (canShowTurns) turnText = formatRotation(Math.round(height / travelPerTurn * 3600));
+      if (canShowTurns) {
+        const angle = Math.round(height / travelPerTurn * 3600);
+        turnText = formatRotation(angle);
+        if (wrenchStroke > 0) wrenchText = formatWrenchMoves(angle, wrenchStroke);
+      }
     } else if (complete) {
       heightText = moving ? 'Оставить' : '0\u00a0мм';
     }
     support.toggleAttribute('data-action', affected);
     support.firstElementChild.textContent = affected ? arrow : '·';
-    support.querySelector('[data-height]').textContent = heightText;
-    support.querySelector('[data-turn]').textContent = turnText;
-    return { title, heightText, turnText, affected, fraction: hasHeight ? height / maxHeight : changes.length / (corrections.length || 1) };
+    const corner = { title, heightText, turnText, wrenchText, affected, fraction: hasHeight ? height / maxHeight : changes.length / (corrections.length || 1) };
+    showCorner(support, corner);
+    return corner;
   });
 
   const missingCounts = incomplete.filter(({ needsCount }) => needsCount);
@@ -126,10 +150,7 @@ function update() {
         part.dataset.motion = corner.affected ? method.value : 'hold';
         const indicator = part.querySelector('[data-arrow]');
         if (indicator) indicator.textContent = corner.affected ? arrow : '·';
-        if (part.matches('li')) {
-          part.querySelector('[data-height]').textContent = corner.heightText;
-          part.querySelector('[data-turn]').textContent = corner.turnText;
-        }
+        if (part.matches('li')) showCorner(part, corner);
       }
     });
   }
@@ -143,8 +164,7 @@ function update() {
       profilePosts[index].toggleAttribute('data-action', corner.affected);
       profilePosts[index].textContent = corner.affected ? arrow : '';
       profileLabels[index].querySelector('strong').textContent = corner.title;
-      profileLabels[index].querySelector('[data-height]').textContent = corner.heightText;
-      profileLabels[index].querySelector('[data-turn]').textContent = corner.turnText;
+      showCorner(profileLabels[index], corner);
     });
   }
 
@@ -159,6 +179,8 @@ function update() {
     error.textContent = 'Ход опоры за оборот должен быть положительным числом.';
   } else if (requestedTurns && !canShowTurns) {
     error.textContent = 'Значения вне диапазона расчёта поворота.';
+  } else if (Number.isNaN(wrenchStroke)) {
+    error.textContent = 'Введите рабочий угол ключа от 0,1° до 180°.';
   }
   error.hidden = !error.textContent;
 }
