@@ -41,7 +41,7 @@
     .choices, .fields { display: grid; gap: .4rem; }
     .axis { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(3.35rem, .85fr); align-items: end; }
     .methods, .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .views { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .views { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .choice { position: relative; }
     .choice input, .visually-hidden {
       position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
@@ -128,6 +128,35 @@
     .profile-key { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem 1rem; margin-top: .75rem; }
     .profile-key i { display: inline-block; vertical-align: middle; width: 1.1rem; border-top: 2px solid var(--trace); margin-right: .25rem; }
     .profile-key span:nth-child(2) i { border-top: 5px solid var(--ink); }
+    .axon-view { margin: 0; }
+    .axon-view [data-motion] { --marker: #54645b; --marker-wash: #e8ede7; }
+    .axon-view [data-motion="raise"] { --marker: var(--green); --marker-wash: var(--active); }
+    .axon-view [data-motion="lower"] { --marker: #933c26; --marker-wash: #f5e5dd; }
+    .axon-drawing {
+      display: block; width: 100%; max-height: 21rem; background: var(--surface);
+      border: 1px solid var(--line); border-radius: .65rem;
+    }
+    .axon-legend {
+      display: flex; flex-wrap: wrap; gap: .35rem .85rem; margin-block: .6rem;
+      padding: 0; list-style: none; font-size: .8rem;
+    }
+    .axon-legend li { display: flex; align-items: center; gap: .25rem; }
+    .axon-chip {
+      display: inline-grid; place-items: center; flex: 0 0 1.25rem; height: 1.25rem; width: 1.25rem;
+      border-radius: 50%; color: white; background: var(--marker); font-size: .8rem; font-weight: 700;
+    }
+    .axon-results {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem;
+      padding: 0; margin: 0; list-style: none;
+    }
+    .axon-results li {
+      display: flex; align-items: flex-start; gap: .4rem; min-width: 0;
+      padding: .45rem; border-radius: .45rem; background: var(--marker-wash);
+      color: var(--ink); font-size: .8rem; overflow-wrap: anywhere;
+    }
+    .axon-results strong, .axon-results small { display: block; }
+    .axon-results small { font-size: .78rem; font-variant-numeric: tabular-nums; }
+    .axon-results [data-height] { color: var(--marker); font-weight: 650; }
     .error { color: var(--error); }
     .help { margin-top: 1rem; border-top: 1px solid var(--line); }
     .help p { color: var(--muted); margin-block: .3rem .6rem; font-size: .875rem; }
@@ -216,6 +245,7 @@
           <label class="choice"><input type="radio" name="view" value="top" checked><span>Сверху</span></label>
           <label class="choice"><input type="radio" name="view" value="front"><span>Спереди</span></label>
           <label class="choice"><input type="radio" name="view" value="right"><span>Справа</span></label>
+          <label class="choice"><input type="radio" name="view" value="axon"><span>Объём</span></label>
         </fieldset>
         <div id="top-view">
           <div class="machine">
@@ -240,6 +270,78 @@
           </div>
           <p class="profile-key hint" hidden><span><i></i>До</span><span><i></i>Цель</span><span>Без масштаба</span></p>
         </div>
+        <figure id="axon-view" class="axon-view" hidden>
+          <svg class="axon-drawing" viewBox="-16 0 356 207" role="img" aria-labelledby="axon-title axon-desc">
+            <title id="axon-title">Аксонометрия станины с четырьмя опорами</title>
+            <desc id="axon-desc">Две направляющие на станине. Вид с передней стороны. Номера на опорах соответствуют списку под схемой.</desc>
+            <defs>
+              <g id="axon-foot">
+                <ellipse cx="0" cy="3" rx="17" ry="5.6" fill="#dbe2d9"/>
+                <path d="M-14-5v4a14 5.3 0 0 0 28 0v-4z" fill="#7c8b82"/>
+                <ellipse cx="0" cy="-5" rx="14" ry="5.3" fill="var(--marker)"/>
+                <ellipse cx="0" cy="-6" rx="10" ry="3.5" fill="#eef1eb" opacity=".34"/>
+                <path d="M-5-23v17a5 2.4 0 0 0 10 0v-17z" fill="#627168"/>
+                <path d="M-3-21v13M3-21v13" stroke="#a9b5ad" stroke-width=".8"/>
+                <path d="M-8-22v4a8 3.1 0 0 0 16 0v-4z" fill="#4a5950"/>
+                <ellipse cx="0" cy="-22" rx="8" ry="3.1" fill="#a5b1a7"/>
+                <path d="M-5-26 0-28 5-26 5-23 0-21-5-23z" fill="var(--marker)"/>
+                <path d="M-5-26 0-28 5-26 0-24z" fill="#eef1eb" opacity=".48"/>
+              </g>
+              <g id="axon-tag">
+                <rect x="-18" y="-10" width="36" height="20" rx="10" fill="var(--marker)" stroke="#fffefa" stroke-width="1.5"/>
+              </g>
+            </defs>
+            <path d="M-9 140 87 76 328 134 234 198z" fill="#edf1e9"/>
+            <path d="M-9 140 234 198 328 134" fill="none" stroke="#d7dfd4" stroke-width="1.2"/>
+            <g stroke="#829186" stroke-width="1" stroke-linejoin="round">
+              <path d="M75 66 89 57 146 72 132 81v6L75 72zM286 116 300 107 275 101 261 110v6l25 6z" fill="#8f9e94"/>
+              <path d="M75 66 89 57 146 72 132 81zM286 116 300 107 275 101 261 110z" fill="#c6d0c6"/>
+            </g>
+            <g data-axon-corner="back-left" data-motion="hold"><use href="#axon-foot" x="90" y="89"/></g>
+            <g data-axon-corner="back-right" data-motion="hold"><use href="#axon-foot" x="304" y="140"/></g>
+            <g stroke="#78877d" stroke-width="1" stroke-linejoin="round">
+              <path d="M-3 118 12 108 89 125 74 135v6l-77-17zM212 167 231 155 219 141 201 152v6l11 15z" fill="#899a8f"/>
+              <path d="M-3 118 12 108 89 125 74 135zM212 167 231 155 219 141 201 152z" fill="#c6d0c6"/>
+              <path d="M76 103 196 132v22l-120-29z" fill="#a8b7ac"/>
+              <path d="M196 132 262 88v22l-66 44z" fill="#8a9e90"/>
+              <path d="M76 103 142 59 262 88 196 132z" fill="#dce5da"/>
+              <path d="M76 119 196 148 262 104" fill="none" stroke="#6b7e71"/>
+              <path d="M90 110 109 115v6l-19-4zM121 118 140 123v6l-19-5zM152 125 171 130v6l-19-4z" fill="#879b8d" stroke="none"/>
+              <path d="m210 135 12-8v6l-12 8zm22-15 12-8v6l-12 8z" fill="#71877a" stroke="none"/>
+              <path d="M124 72 237 99l10-7-113-27zM87 96l113 27 10-7-113-27z" fill="#edf2eb" stroke="#93a398"/>
+              <path d="M124 72 237 99v4L124 76zM87 96l113 27v4L87 100z" fill="#9dad9f"/>
+              <path d="M237 99l10-7v4l-10 7zM200 123l10-7v4l-10 7z" fill="#839788"/>
+              <path d="m136 81 77 19-16 10-77-18z" fill="#becbc0" stroke="#a2b3a5"/>
+              <path d="m154 86 23 5-14 10-23-6z" fill="#aabdb0" stroke="#9bad9e"/>
+            </g>
+            <g fill="#728579">
+              <ellipse cx="134" cy="70" rx="2" ry="1.1"/><ellipse cx="151" cy="74" rx="2" ry="1.1"/>
+              <ellipse cx="222" cy="91" rx="2" ry="1.1"/><ellipse cx="238" cy="95" rx="2" ry="1.1"/>
+              <ellipse cx="96" cy="93" rx="2" ry="1.1"/><ellipse cx="114" cy="97" rx="2" ry="1.1"/>
+              <ellipse cx="185" cy="114" rx="2" ry="1.1"/><ellipse cx="201" cy="118" rx="2" ry="1.1"/>
+            </g>
+            <g data-axon-corner="front-left" data-motion="hold"><use href="#axon-foot" x="12" y="141"/></g>
+            <g data-axon-corner="front-right" data-motion="hold"><use href="#axon-foot" x="226" y="192"/></g>
+            <g fill="#fff" font-size="12" font-weight="700" text-anchor="middle" aria-hidden="true">
+              <g data-axon-corner="back-left" data-motion="hold" transform="translate(90 59)"><use href="#axon-tag"/><text x="-6" y="4">1</text><text x="7" y="4" data-arrow>·</text></g>
+              <g data-axon-corner="back-right" data-motion="hold" transform="translate(304 109)"><use href="#axon-tag"/><text x="-6" y="4">2</text><text x="7" y="4" data-arrow>·</text></g>
+              <g data-axon-corner="front-left" data-motion="hold" transform="translate(12 112)"><use href="#axon-tag"/><text x="-6" y="4">3</text><text x="7" y="4" data-arrow>·</text></g>
+              <g data-axon-corner="front-right" data-motion="hold" transform="translate(226 163)"><use href="#axon-tag"/><text x="-6" y="4">4</text><text x="7" y="4" data-arrow>·</text></g>
+            </g>
+          </svg>
+          <figcaption class="orientation hint">Условная станина, вид спереди и справа</figcaption>
+          <ul class="axon-legend" aria-label="Обозначения опор">
+            <li data-motion="raise"><span class="axon-chip" aria-hidden="true">↑</span>Поднять</li>
+            <li data-motion="lower"><span class="axon-chip" aria-hidden="true">↓</span>Опустить</li>
+            <li data-motion="hold"><span class="axon-chip" aria-hidden="true">·</span>Без регулировки</li>
+          </ul>
+          <ol class="axon-results" aria-label="Поправки на опорах">
+            <li data-axon-corner="back-left" data-motion="hold"><span class="axon-chip">1</span><span><strong>Задняя левая</strong><small data-height></small><small data-turn></small></span></li>
+            <li data-axon-corner="back-right" data-motion="hold"><span class="axon-chip">2</span><span><strong>Задняя правая</strong><small data-height></small><small data-turn></small></span></li>
+            <li data-axon-corner="front-left" data-motion="hold"><span class="axon-chip">3</span><span><strong>Передняя левая</strong><small data-height></small><small data-turn></small></span></li>
+            <li data-axon-corner="front-right" data-motion="hold"><span class="axon-chip">4</span><span><strong>Передняя правая</strong><small data-height></small><small data-turn></small></span></li>
+          </ol>
+        </figure>
       </section>
       <button type="button" class="new-reading" id="new-reading" hidden>Новый замер</button>
     </form>

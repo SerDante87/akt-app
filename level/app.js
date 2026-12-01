@@ -9,6 +9,9 @@ const axes = [
 const supports = [...form.querySelectorAll('.support')];
 const profiles = { front: [2, 3], right: [3, 1] };
 const topView = document.getElementById('top-view');
+const axonView = document.getElementById('axon-view');
+const axonParts = supports.map(support =>
+  [...axonView.querySelectorAll(`[data-axon-corner="${support.id}"]`)]);
 const profileView = document.getElementById('profile-view');
 const profilePlot = profileView.querySelector('.profile-plot');
 const profileBefore = profileView.querySelector('.profile-before');
@@ -114,8 +117,22 @@ function update() {
   newReading.hidden = !axes.some(({ side, divisions }) => side.value || divisions.value);
 
   const projection = profiles[view.value];
-  topView.hidden = Boolean(projection);
+  axonView.hidden = view.value !== 'axon';
+  topView.hidden = view.value !== 'top';
   profileView.hidden = !projection;
+  if (!axonView.hidden) {
+    corners.forEach((corner, index) => {
+      for (const part of axonParts[index]) {
+        part.dataset.motion = corner.affected ? method.value : 'hold';
+        const indicator = part.querySelector('[data-arrow]');
+        if (indicator) indicator.textContent = corner.affected ? arrow : '·';
+        if (part.matches('li')) {
+          part.querySelector('[data-height]').textContent = corner.heightText;
+          part.querySelector('[data-turn]').textContent = corner.turnText;
+        }
+      }
+    });
+  }
   if (projection) {
     const showsMovement = projection.some(index => corners[index].affected);
     profileBefore.hidden = !showsMovement;
