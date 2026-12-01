@@ -19,80 +19,127 @@
       --line: #cbd2c8;
       --green: #2e553b;
       --active: #e2eedf;
-      --bubble: #cce788;
+      --bed: #e6e9df;
+      --trace: #6b796e;
       --error: #9c2a22;
     }
     *, *::before, *::after { box-sizing: border-box; }
-    body { margin: 0; font: 16px/1.45 system-ui, sans-serif; color: var(--ink); background: var(--paper); }
+    [hidden] { display: none !important; }
+    body { margin: 0; font: 16px/1.4 system-ui, sans-serif; color: var(--ink); background: var(--paper); }
     h1, h2, p { margin: 0; }
-    h1 { font-size: clamp(1.75rem, 6vw, 2.45rem); line-height: 1.12; letter-spacing: -.035em; }
-    h2 { font-size: 1.05rem; }
-    a { color: var(--green); }
+    h1 { font-size: 1.75rem; line-height: 1.15; letter-spacing: -.025em; }
+    h2 { font-size: 1rem; }
+    a { color: var(--green); text-underline-offset: .15em; }
+    ::selection { background: var(--green); color: var(--surface); }
     .wrap { width: min(100%, 42rem); margin-inline: auto; padding-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right)); }
-    header { background: var(--ink); color: var(--surface); padding-block: calc(1.05rem + env(safe-area-inset-top)) 1.15rem; }
-    header p { margin-top: .25rem; color: #d3ddce; }
-    main { padding-block: 1rem calc(1.25rem + env(safe-area-inset-bottom)); }
-    form, .controls, .help { display: grid; gap: .85rem; }
+    header { background: var(--ink); color: var(--surface); padding-block: calc(.85rem + env(safe-area-inset-top)) .9rem; }
+    header p { margin-top: .2rem; color: #d3ddce; font-size: .9rem; }
+    main { padding-block: .9rem calc(1.25rem + env(safe-area-inset-bottom)); }
+    form, .controls { display: grid; gap: .75rem; }
     fieldset { border: 0; margin: 0; min-width: 0; padding: 0; }
     legend { margin-bottom: .35rem; padding: 0; font-weight: 650; }
-    .choices, .fields { display: grid; gap: .5rem; }
-    .directions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .choices, .fields { display: grid; gap: .4rem; }
+    .axis { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(3.35rem, .85fr); }
     .methods, .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .views { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .choice { position: relative; }
-    .choice input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }
-    .choice span, .reading {
-      min-height: 48px; border: 1px solid var(--line); border-radius: .5rem;
+    .choice input, .visually-hidden {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+    }
+    .choice span, .reading, .new-reading {
+      min-height: 48px; border: 1px solid var(--line); border-radius: .45rem;
       background: var(--surface); color: var(--ink); font: inherit;
     }
-    .choice span { display: grid; place-content: center; padding: .3rem .15rem; text-align: center; font-weight: 600; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-    .choice input:checked + span { background: var(--active); border-color: var(--green); box-shadow: inset 0 0 0 1px var(--green); }
-    .choice input:focus-visible + span, :focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+    .choice span {
+      height: 100%; display: grid; place-content: center; padding: .2rem; text-align: center;
+      font-size: .9rem; font-weight: 600; cursor: pointer; touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .choice input:checked + span { background: var(--active); border-color: var(--green); }
+    .choice input:focus-visible + span, :focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
     .field { display: grid; align-content: end; gap: .3rem; font-size: .9rem; font-weight: 600; }
-    .field .reading { width: 100%; padding: .5rem .65rem; font-size: 1rem; font-variant-numeric: tabular-nums; }
+    .reading { width: 100%; padding: .45rem .6rem; font-size: 1rem; font-variant-numeric: tabular-nums; caret-color: var(--green); }
+    .reading::placeholder { color: var(--muted); opacity: 1; }
+    .axis .reading { text-align: center; padding-inline: .2rem; }
+    .reading:disabled { background: var(--bed); color: var(--muted); opacity: 1; }
     .reading[aria-invalid="true"] { border-color: var(--error); }
-    .hint { margin-top: .35rem; font-size: .875rem; color: var(--muted); }
+    .hint { font-size: .85rem; color: var(--muted); }
+    .settings { border-block: 1px solid var(--line); }
+    summary { min-height: 48px; padding-block: .75rem; font-weight: 650; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    summary small { margin-left: .25rem; font-size: .76rem; font-weight: 450; color: var(--muted); }
+    .settings .hint { margin-block: .6rem .8rem; }
+    .answer { padding: .65rem .75rem; border-radius: .45rem; background: var(--active); }
+    .answer strong { display: block; font-size: 1rem; }
+    .answer p { margin-top: .2rem; }
+    .new-reading { justify-self: start; padding: .35rem .7rem; font-weight: 600; cursor: pointer; }
+    .scheme { display: grid; gap: .45rem; }
+    .scheme h2 { margin-top: .1rem; }
     .machine {
-      display: grid; position: relative; grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 2.15rem .8rem; padding: .8rem .55rem;
-      border: 1px solid var(--line); border-radius: .8rem; background: var(--surface);
+      display: grid; position: relative; isolation: isolate;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2.15rem .6rem; padding: .6rem;
+      border: 1px solid var(--line); border-radius: .65rem; background: var(--surface);
     }
+    .bed {
+      position: absolute; inset: 18% 1.5rem; display: grid; place-items: center;
+      border: 1px solid var(--line); border-radius: .5rem; background: var(--bed);
+    }
+    .bed::after { content: ""; width: 64%; height: 20%; border-block: 2px solid var(--trace); }
     .support {
-      z-index: 1; min-height: 48px; display: flex; align-items: center; justify-content: center;
-      gap: .35rem; border-radius: .55rem; font-size: .875rem; text-align: center; color: var(--muted);
+      z-index: 1; display: flex; align-items: flex-start; gap: .35rem; min-width: 0;
+      padding: .3rem; background: var(--surface); border-radius: .4rem; font-size: .8rem; overflow-wrap: anywhere;
     }
-    .support:nth-child(odd) { justify-self: start; text-align: left; }
-    .support:nth-child(even) { justify-self: end; flex-direction: row-reverse; text-align: right; }
-    .support[data-action] { font-weight: 700; color: var(--green); }
+    .support:nth-of-type(even) { justify-self: end; flex-direction: row-reverse; text-align: right; }
+    .support:nth-of-type(odd) { justify-self: start; }
+    .support[data-action] { background: var(--active); color: var(--green); }
     .foot {
-      flex: 0 0 2rem; height: 2rem; display: grid; place-items: center;
-      border: 1px solid var(--line); border-radius: 50%; font-size: 1rem;
+      flex: 0 0 1.4rem; height: 1.4rem; display: grid; place-items: center;
+      border: 1px solid var(--trace); border-radius: 50%; font-size: .9rem; line-height: 1;
     }
     [data-action] .foot { color: white; background: var(--green); border-color: var(--green); }
-    .vial {
-      position: absolute; inset: 50% auto auto 50%; width: 6rem; height: 1.2rem;
-      transform: translate(-50%, -50%) rotate(var(--angle, 0deg));
-      border-radius: 1rem; background: var(--ink); overflow: hidden;
+    .support b, .support small, .profile-labels strong, .profile-labels small { display: block; }
+    .support small, .profile-labels small { font-size: .78rem; font-variant-numeric: tabular-nums; }
+    [data-action] [data-height], .profile-labels [data-height] { font-size: .88rem; font-weight: 650; }
+    .orientation { margin-top: .35rem; text-align: center; }
+    .profile-plot {
+      position: relative; height: 7rem; margin-inline: 1.2rem;
+      border-bottom: 2px solid var(--trace); --beam: 2.5rem;
     }
-    .vial::before { content: ""; position: absolute; inset: 0 21%; border-inline: 1px solid var(--bubble); }
-    .bubble {
-      position: absolute; inset: .25rem auto .25rem var(--position, 50%); width: 1.3rem;
-      transform: translateX(-50%); border-radius: 1rem; background: var(--bubble);
+    .profile-before {
+      position: absolute; inset: 0; z-index: 1; background: var(--trace);
+      clip-path: polygon(15% var(--start), 85% var(--end), 85% calc(var(--end) + 2px), 15% calc(var(--start) + 2px));
     }
-    .answer { padding: .7rem .8rem; border-left: .25rem solid var(--green); background: var(--active); }
-    .answer strong { display: block; font-size: 1.1rem; }
-    .answer p { margin-top: .2rem; font-variant-numeric: tabular-nums; }
-    .error { color: var(--error); margin-top: .3rem; }
-    .help { margin-top: 1rem; padding-top: .8rem; border-top: 1px solid var(--line); }
-    summary { font-weight: 650; padding-block: .4rem; cursor: pointer; }
-    .help p { color: var(--muted); margin-block: .45rem; font-size: .875rem; }
+    .profile-after {
+      position: absolute; z-index: 2; top: var(--beam); inset-inline: 8%; height: .6rem;
+      background: var(--ink); border-radius: .13rem;
+    }
+    .post {
+      position: absolute; top: calc(var(--beam) + .6rem); bottom: 0;
+      display: grid; place-items: center; width: .9rem; border-radius: .15rem .15rem 0 0;
+      background: var(--bed); border-inline: 1px solid var(--trace);
+    }
+    .post:first-of-type { left: 15%; transform: translateX(-50%); }
+    .post:last-of-type { right: 15%; transform: translateX(50%); }
+    .post[data-action] { background: var(--green); border-color: var(--green); color: white; }
+    .profile-labels { display: grid; grid-template-columns: 1fr 1fr; gap: .65rem; margin: .4rem 1rem 0; font-size: .85rem; text-align: center; }
+    .profile-key { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem 1rem; margin-top: .75rem; }
+    .profile-key i { display: inline-block; vertical-align: middle; width: 1.1rem; border-top: 2px solid var(--trace); margin-right: .25rem; }
+    .profile-key span:nth-child(2) i { border-top: 5px solid var(--ink); }
+    .error { color: var(--error); }
+    .help { margin-top: 1rem; border-top: 1px solid var(--line); }
+    .help p { color: var(--muted); margin-block: .3rem .6rem; font-size: .875rem; }
+    .help details + details { border-top: 1px solid var(--line); }
     @media (max-width: 360px) {
-      .directions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .support { gap: .25rem; }
-      .foot { flex-basis: 1.65rem; height: 1.65rem; }
-      .vial { width: 5rem; }
+      .axis .choice span { font-size: .82rem; }
+      .support { gap: .25rem; padding-inline: .23rem; font-size: .74rem; }
+      .support small { font-size: .72rem; }
+      [data-action] [data-height] { font-size: .8rem; }
+      .foot { flex-basis: 1.15rem; height: 1.15rem; }
     }
     @media (min-width: 600px) {
-      .machine { padding-inline: 1.5rem; }
+      .machine { padding: .85rem 1.4rem; }
+      .bed { inset-inline: 2.5rem; }
     }
   </style>
 </head>
@@ -100,71 +147,103 @@
   <header>
     <div class="wrap">
       <h1>Выверка станка</h1>
-      <p>Четыре угловые опоры</p>
+      <p>Два направления · четыре опоры</p>
     </div>
   </header>
   <main class="wrap">
     <form id="level-form" novalidate>
       <div class="controls">
+        <p class="hint">Снимите два замера основной ампулой. Направления указаны при взгляде спереди.</p>
         <fieldset>
-          <legend>Куда сместился пузырёк?</legend>
-          <div class="choices directions">
-            <label class="choice"><input type="radio" name="side" value="left"><span>← Влево</span></label>
-            <label class="choice"><input type="radio" name="side" value="right"><span>Вправо →</span></label>
-            <label class="choice"><input type="radio" name="side" value="back"><span>↑ Назад</span></label>
-            <label class="choice"><input type="radio" name="side" value="front"><span>Вперёд ↓</span></label>
+          <legend>Лево–право</legend>
+          <div class="choices axis">
+            <label class="choice"><input type="radio" name="sideX" value="left"><span>Влево</span></label>
+            <label class="choice"><input type="radio" name="sideX" value="center"><span>По центру</span></label>
+            <label class="choice"><input type="radio" name="sideX" value="right"><span>Вправо</span></label>
+            <input class="reading" name="divisionsX" aria-label="Смещение лево–право, делений" placeholder="Дел." inputmode="decimal" autocomplete="off">
           </div>
-          <p class="hint">Смотрите на станок с передней стороны. Используйте основную ампулу.</p>
         </fieldset>
+        <fieldset>
+          <legend>Перед–зад</legend>
+          <div class="choices axis">
+            <label class="choice"><input type="radio" name="sideY" value="front"><span>Вперёд</span></label>
+            <label class="choice"><input type="radio" name="sideY" value="center"><span>По центру</span></label>
+            <label class="choice"><input type="radio" name="sideY" value="back"><span>Назад</span></label>
+            <input class="reading" name="divisionsY" aria-label="Смещение перед–зад, делений" placeholder="Дел." inputmode="decimal" autocomplete="off">
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Регулировка</legend>
+          <div class="choices methods">
+            <label class="choice"><input type="radio" name="method" value="raise" checked><span>Поднять низкие</span></label>
+            <label class="choice"><input type="radio" name="method" value="lower"><span>Опустить высокие</span></label>
+          </div>
+        </fieldset>
+      </div>
+      <details class="settings" id="parameters">
+        <summary>Параметры расчёта <small>мм и обороты</small></summary>
         <div class="fields">
-          <label class="field">Отклонение, дел.
-            <input class="reading" name="divisions" placeholder="Например, 3" inputmode="decimal" autocomplete="off">
-          </label>
           <label class="field">Цена 1 деления, мм/м
             <input class="reading" name="sensitivity" placeholder="Например, 0,02" inputmode="decimal" autocomplete="off">
           </label>
-          <label class="field">Между рядами опор, мм
-            <input class="reading" name="span" placeholder="Например, 1200" inputmode="decimal" autocomplete="off" aria-describedby="span-hint">
+          <label class="field">Ход опоры за оборот, мм
+            <input class="reading" name="travel" placeholder="Например, 2" inputmode="decimal" autocomplete="off" aria-describedby="travel-hint">
           </label>
-          <label class="field">Ход опоры за 1 оборот, мм
-            <input class="reading" name="travel" placeholder="Для расчёта поворота" inputmode="decimal" autocomplete="off" aria-describedby="travel-hint">
+          <label class="field">Между левыми и правыми опорами, мм
+            <input class="reading" name="spanX" placeholder="Например, 1200" inputmode="decimal" autocomplete="off">
+          </label>
+          <label class="field">Между передними и задними опорами, мм
+            <input class="reading" name="spanY" placeholder="Например, 800" inputmode="decimal" autocomplete="off">
           </label>
         </div>
-        <p id="span-hint" class="hint">Для расчёта в мм возьмите цену деления с уровня, а расстояние — по направлению замера.</p>
-        <p id="travel-hint" class="hint">У прямого однозаходного винта ход равен шагу резьбы. У клиновой опоры укажите её вертикальное перемещение за оборот.</p>
-        <fieldset>
-          <legend>Как регулировать?</legend>
-          <div class="choices methods">
-            <label class="choice"><input type="radio" name="method" value="raise" checked><span>Поднять низкую</span></label>
-            <label class="choice"><input type="radio" name="method" value="lower"><span>Опустить высокую</span></label>
-          </div>
-        </fieldset>
+        <p id="travel-hint" class="hint">У прямого однозаходного винта ход равен шагу резьбы. У клиновой опоры берите вертикальный ход за оборот. Для углов предполагается одинаковый ход всех винтов.</p>
+      </details>
+      <p id="error" class="error" role="alert" hidden></p>
+      <div class="answer" aria-live="polite" aria-atomic="true">
+        <strong id="action">Укажите показания по двум направлениям.</strong>
+        <p id="result-hint" class="hint" hidden></p>
       </div>
-      <section aria-labelledby="plan-heading">
-        <h2 id="plan-heading">Вид сверху</h2>
-        <div class="machine" aria-hidden="true">
-          <div class="support" data-sides="back left"><span class="foot">●</span><span>Задняя<br>левая</span></div>
-          <div class="support" data-sides="back right"><span class="foot">●</span><span>Задняя<br>правая</span></div>
-          <div class="support" data-sides="front left"><span class="foot">●</span><span>Передняя<br>левая</span></div>
-          <div class="support" data-sides="front right"><span class="foot">●</span><span>Передняя<br>правая</span></div>
-          <div class="vial" hidden><span class="bubble"></span></div>
+      <section class="scheme" aria-labelledby="plan-heading">
+        <h2 id="plan-heading">Станина и опоры</h2>
+        <fieldset class="choices views">
+          <legend class="visually-hidden">Вид схемы</legend>
+          <label class="choice"><input type="radio" name="view" value="top" checked><span>Сверху</span></label>
+          <label class="choice"><input type="radio" name="view" value="front"><span>Спереди</span></label>
+          <label class="choice"><input type="radio" name="view" value="right"><span>Справа</span></label>
+        </fieldset>
+        <div id="top-view">
+          <div class="machine">
+            <span class="bed" aria-hidden="true"></span>
+            <div class="support" id="back-left" data-sides="back left"><span class="foot" aria-hidden="true">·</span><span><b>Задняя левая</b><small data-height></small><small data-turn></small></span></div>
+            <div class="support" id="back-right" data-sides="back right"><span class="foot" aria-hidden="true">·</span><span><b>Задняя правая</b><small data-height></small><small data-turn></small></span></div>
+            <div class="support" id="front-left" data-sides="front left"><span class="foot" aria-hidden="true">·</span><span><b>Передняя левая</b><small data-height></small><small data-turn></small></span></div>
+            <div class="support" id="front-right" data-sides="front right"><span class="foot" aria-hidden="true">·</span><span><b>Передняя правая</b><small data-height></small><small data-turn></small></span></div>
+          </div>
+          <p class="orientation hint">Передняя сторона станка</p>
+        </div>
+        <div id="profile-view" hidden>
+          <div class="profile-plot" aria-hidden="true">
+            <span class="profile-before" hidden></span>
+            <span class="profile-after"></span>
+            <div class="post"></div>
+            <div class="post"></div>
+          </div>
+          <div class="profile-labels">
+            <div><strong></strong><small data-height></small><small data-turn></small></div>
+            <div><strong></strong><small data-height></small><small data-turn></small></div>
+          </div>
+          <p class="profile-key hint" hidden><span><i></i>До</span><span><i></i>Цель</span><span>Без масштаба</span></p>
         </div>
       </section>
-      <div class="answer" aria-live="polite" aria-atomic="true">
-        <strong id="action">Укажите направление и отклонение пузырька.</strong>
-        <p id="correction" hidden></p>
-        <p id="rotation" hidden></p>
-      </div>
-      <p id="error" class="error" role="alert" hidden></p>
+      <button type="button" class="new-reading" id="new-reading" hidden>Новый замер</button>
     </form>
     <noscript>Для расчёта включите JavaScript в браузере.</noscript>
     <div class="help">
       <details>
         <summary>Как проверить результат</summary>
-        <p>Пузырёк смещается к высокой стороне. Расчётная поправка равна числу делений, умноженному на цену деления в мм/м и расстояние между рядами опор в метрах.</p>
-        <p>Число оборотов равно поправке в миллиметрах, делённой на вертикальный ход опоры за оборот. Для пары расчёт предполагает одинаковый ход обеих опор. Направление вращения зависит от конструкции опоры.</p>
-        <p>Перед замером проверьте ноль уровня разворотом на 180°. Делайте небольшие корректировки и повторяйте замеры по обеим осям. Порядок регулировки, нагружение опор и контроль скручивания станины определяются руководством станка.</p>
-        <p><a href="https://www.wylerag.com/en/support/faq/">WYLER · Проверка и чтение уровня</a></p>
+        <p>Пузырёк указывает на высокую сторону. Калькулятор складывает поправки по двум направлениям для каждого угла прямоугольной схемы. При подъёме исходной высотой служит самая высокая опора, при опускании — самая низкая.</p>
+        <p>Сделайте небольшую корректировку и перемерьте оба направления. Два замера показывают общий наклон. Для проверки скручивания нужны повторные замеры в точках, указанных производителем станка. Порядок регулировки и затяжки опор сверяйте с руководством.</p>
+        <p><a href="https://www.wylerag.com/en/support/faq/">WYLER · Проверка и чтение уровня</a><br><a href="https://www.haascnc.com/service/service-content/guide-procedures/installation---vmc-leveling.html">Haas · Выверка и проверка скручивания</a></p>
       </details>
       <details>
         <summary>Установить на телефон</summary>

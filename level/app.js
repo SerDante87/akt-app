@@ -1,26 +1,44 @@
 'use strict';
 
 const form = document.getElementById('level-form');
-const { divisions, sensitivity, span, travel, side, method } = form.elements;
+const { sideX, sideY, divisionsX, divisionsY, spanX, spanY, sensitivity, travel, method, view } = form.elements;
+const axes = [
+  { side: sideX, divisions: divisionsX, span: spanX },
+  { side: sideY, divisions: divisionsY, span: spanY },
+];
 const supports = [...form.querySelectorAll('.support')];
-const vial = form.querySelector('.vial');
+const profiles = { front: [2, 3], right: [3, 1] };
+const topView = document.getElementById('top-view');
+const profileView = document.getElementById('profile-view');
+const profilePlot = profileView.querySelector('.profile-plot');
+const profileBefore = profileView.querySelector('.profile-before');
+const profileKey = profileView.querySelector('.profile-key');
+const profilePosts = [...profileView.querySelectorAll('.post')];
+const profileLabels = [...profileView.querySelector('.profile-labels').children];
 const action = document.getElementById('action');
-const correction = document.getElementById('correction');
-const rotation = document.getElementById('rotation');
+const hint = document.getElementById('result-hint');
 const error = document.getElementById('error');
+const newReading = document.getElementById('new-reading');
 const opposite = { left: 'right', right: 'left', front: 'back', back: 'front' };
-const supportNames = { left: 'левые', right: 'правые', front: 'передние', back: 'задние' };
 const numberFormat = new Intl.NumberFormat('ru-RU', { maximumSignificantDigits: 4 });
 const angleFormat = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
 
-function readDecimal(field, minimum) {
+function readDecimal(field, minimum = Number.MIN_VALUE) {
   const raw = field.value.trim().replace(',', '.');
-  if (!raw) return null;
-
   const value = Number(raw);
-  return /^\d+(?:\.\d*)?$|^\.\d+$/.test(raw) && Number.isFinite(value) && value >= minimum
-    ? value
-    : NaN;
+  const valid = /^\d+(?:\.\d*)?$|^\.\d+$/.test(raw) && Number.isFinite(value) && value >= minimum;
+  const result = raw ? (valid ? value : NaN) : null;
+  field.setAttribute('aria-invalid', String(Number.isNaN(result)));
+  return result;
+}
+
+function readAxis({ side, divisions, span }) {
+  const center = side.value === 'center';
+  if (divisions.disabled !== center) divisions.value = center ? '0' : '';
+  divisions.disabled = center;
+  const count = readDecimal(divisions, 0);
+  const high = center || count === 0 ? 'center' : (Number.isFinite(count) && side.value) || '';
+  return { high, count, distance: readDecimal(span) };
 }
 
 function formatRotation(tenthsOfDegree) {
@@ -35,56 +53,81 @@ function formatRotation(tenthsOfDegree) {
 }
 
 function update() {
-  const count = readDecimal(divisions, 0);
-  const scale = readDecimal(sensitivity, Number.MIN_VALUE);
-  const distance = readDecimal(span, Number.MIN_VALUE);
-  const travelPerTurn = readDecimal(travel, Number.MIN_VALUE);
-  const high = side.value;
+  const observations = axes.map(readAxis);
+  const complete = observations.every(({ high }) => high);
+  const outOfLevel = observations.filter(({ high }) => high && high !== 'center');
+  const moving = complete && outOfLevel.length > 0;
+  const scale = readDecimal(sensitivity);
+  const travelPerTurn = readDecimal(travel);
   const raise = method.value === 'raise';
-  const active = Number.isFinite(count) && count > 0 && high;
-  const target = active ? (raise ? opposite[high] : high) : '';
+  const arrow = raise ? '↑' : '↓';
+  const hasDimensions = moving && Number.isFinite(scale) && outOfLevel.every(({ distance }) => Number.isFinite(distance));
+  // Each corner gets the sum of the axis corrections on its side of the reference corner.
+  const corrections = outOfLevel.map(({ high, count, distance }) => ({
+    side: raise ? opposite[high] : high,
+    height: count * scale * (distance / 1000),
+  }));
+  const maxHeight = corrections.reduce((sum, item) => sum + item.height, 0);
+  const hasHeight = hasDimensions && Number.isFinite(maxHeight) && corrections.every(({ height }) => height > 0);
+  const requestedTurns = hasHeight && Number.isFinite(travelPerTurn);
+  const canShowTurns = requestedTurns && Number.isSafeInteger(Math.round(maxHeight / travelPerTurn * 3600));
+  const corners = supports.map(support => {
+    const sides = support.dataset.sides.split(' ');
+    const changes = moving ? corrections.filter(item => sides.includes(item.side)) : [];
+    const height = changes.reduce((sum, item) => sum + item.height, 0);
+    const affected = changes.length > 0;
+    const title = support.querySelector('b').textContent;
+    let heightText = '';
+    let turnText = '';
+    if (affected) {
+      heightText = hasHeight ? `${raise ? '+' : '−'}${numberFormat.format(height)}\u00a0мм` : (raise ? 'Поднять' : 'Опустить');
+      if (canShowTurns) turnText = formatRotation(Math.round(height / travelPerTurn * 3600));
+    } else if (complete) {
+      heightText = moving ? 'Оставить' : '0\u00a0мм';
+    }
+    support.toggleAttribute('data-action', affected);
+    support.firstElementChild.textContent = affected ? arrow : '·';
+    support.querySelector('[data-height]').textContent = heightText;
+    support.querySelector('[data-turn]').textContent = turnText;
+    return { title, heightText, turnText, affected, fraction: hasHeight ? height / maxHeight : changes.length / (corrections.length || 1) };
+  });
 
-  for (const support of supports) {
-    const moving = support.dataset.sides.split(' ').includes(target);
-    support.toggleAttribute('data-action', moving);
-    support.firstElementChild.textContent = moving ? (raise ? '↑' : '↓') : '●';
+  action.textContent = !complete ? 'Укажите показания по двум направлениям.'
+    : !moving ? 'Пузырёк по центру в обоих направлениях.'
+      : (raise ? 'Поднимите отмеченные опоры.' : 'Опустите отмеченные опоры.');
+  hint.textContent = moving && !hasHeight ? 'Для поправок в мм откройте «Параметры расчёта».'
+    : moving ? 'После регулировки перемерьте обе оси.' : '';
+  hint.hidden = !hint.textContent;
+  newReading.hidden = !axes.some(({ side, divisions }) => side.value || divisions.value);
+
+  const projection = profiles[view.value];
+  topView.hidden = Boolean(projection);
+  profileView.hidden = !projection;
+  if (projection) {
+    const showsMovement = projection.some(index => corners[index].affected);
+    profileBefore.hidden = !showsMovement;
+    profileKey.hidden = !showsMovement;
+    projection.forEach((cornerIndex, index) => {
+      const corner = corners[cornerIndex];
+      profilePlot.style.setProperty(index ? '--end' : '--start', `calc(var(--beam) + ${(raise ? 1 : -1) * corner.fraction * 1.65}rem)`);
+      profilePosts[index].toggleAttribute('data-action', corner.affected);
+      profilePosts[index].textContent = corner.affected ? arrow : '';
+      profileLabels[index].querySelector('strong').textContent = corner.title;
+      profileLabels[index].querySelector('[data-height]').textContent = corner.heightText;
+      profileLabels[index].querySelector('[data-turn]').textContent = corner.turnText;
+    });
   }
 
-  vial.hidden = !active && count !== 0;
-  vial.style.setProperty('--angle', high === 'front' || high === 'back' ? '90deg' : '0deg');
-  const sign = high === 'left' || high === 'back' ? -1 : 1;
-  vial.style.setProperty('--position', `${50 + sign * Math.min((count || 0) * 7, 33)}%`);
-
-  action.textContent = count === 0
-    ? 'Пузырёк по центру. Поправка равна нулю.'
-    : target
-      ? `${raise ? 'Поднять' : 'Опустить'} ${supportNames[target]} опоры.`
-      : 'Укажите направление и отклонение пузырька.';
-
-  divisions.setAttribute('aria-invalid', String(Number.isNaN(count)));
-  sensitivity.setAttribute('aria-invalid', String(Number.isNaN(scale)));
-  span.setAttribute('aria-invalid', String(Number.isNaN(distance)));
-  travel.setAttribute('aria-invalid', String(Number.isNaN(travelPerTurn)));
-  const height = count * scale * (distance / 1000);
-  const hasHeight = Boolean(target) && scale !== null && distance !== null;
-  correction.hidden = !hasHeight || !Number.isFinite(height) || height <= 0;
-  correction.textContent = correction.hidden ? '' : `Расчётное перемещение стороны — ${numberFormat.format(height)}\u00a0мм.`;
-
-  const hasRotation = !correction.hidden && Number.isFinite(travelPerTurn);
-  const tenthsOfDegree = hasRotation ? Math.round((height / travelPerTurn) * 3600) : NaN;
-  rotation.hidden = !Number.isSafeInteger(tenthsOfDegree);
-  rotation.textContent = rotation.hidden ? '' : `Поворот каждого винта — ${formatRotation(tenthsOfDegree)}.`;
-
   error.textContent = '';
-  if (Number.isNaN(count)) {
-    error.textContent = 'Введите отклонение от нуля или больше.';
-  } else if (Number.isNaN(scale) || Number.isNaN(distance)) {
-    error.textContent = 'Цена деления и расстояние должны быть положительными числами.';
-  } else if (hasHeight && (!Number.isFinite(height) || height <= 0)) {
-    error.textContent = 'Значения вне диапазона расчёта.';
+  if (observations.some(({ count }) => Number.isNaN(count))) {
+    error.textContent = 'Отклонение в делениях должно быть не меньше нуля.';
+  } else if (Number.isNaN(scale) || observations.some(({ distance }) => Number.isNaN(distance))) {
+    error.textContent = 'Цена деления и расстояния должны быть положительными числами.';
+  } else if (hasDimensions && !hasHeight) {
+    error.textContent = 'Значения вне диапазона расчёта поправки.';
   } else if (Number.isNaN(travelPerTurn)) {
     error.textContent = 'Ход опоры за оборот должен быть положительным числом.';
-  } else if (hasRotation && rotation.hidden) {
+  } else if (requestedTurns && !canShowTurns) {
     error.textContent = 'Значения вне диапазона расчёта поворота.';
   }
   error.hidden = !error.textContent;
@@ -92,6 +135,14 @@ function update() {
 
 form.addEventListener('input', update);
 form.addEventListener('submit', event => event.preventDefault());
+newReading.addEventListener('click', () => {
+  for (const { side, divisions } of axes) {
+    for (const option of side) option.checked = false;
+    divisions.value = '';
+  }
+  update();
+  sideX[0].focus();
+});
 window.addEventListener('pageshow', update);
 update();
 
